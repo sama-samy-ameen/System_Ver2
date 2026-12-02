@@ -1,0 +1,70 @@
+{
+  "model": {
+    "repo_id": "StrandsAgents/strands-decider-2B-qwen3.5-v1-2610",
+    "revision": null,
+    "device": "auto",
+    "cache_dir": null,
+    "enable_vision": true,
+    "use_mock": true,
+    "require_gpu": false,
+    "load_timeout_s": 600,
+    "decider_url": null,
+    "decider_timeout_s": 30.0
+  },
+  "tools": {
+    "red_hsv_ranges": [[0, 10, 120, 70], [170, 180, 120, 70]],
+    "min_area_px": 300,
+    "max_regions": 5,
+    "ambiguity_area_ratio": 0.6,
+    "sam_enabled": false,
+    "sampling_backend": "segment_anything",
+    "sam_checkpoint": null,
+    "sam_model_type": "vit_b",
+    "sam_config": null,
+    "depth_enabled": true,
+    "depth_delta": 5,
+    "vlm_enabled": false,
+    "vlm_model_id": null
+  },
+  "safety": {
+    "max_speed_fraction": 0.4,
+    "max_duration_ms": 1500,
+    "max_ttl_ms": 2000,
+    "min_confidence": 0.55,
+    "require_depth": true,
+    "max_state_age_ms": 500,
+    "command_timeout_ms": 1200,
+    "allow_movement": false
+  },
+  "timing": {
+    "loop_hz": 4.0,
+    "stale_frame_ms": 800,
+    "stale_depth_ms": 500,
+    "max_loop_steps": 60
+  },
+  "network": {
+    "transport": "mock",
+    "ros_command_topic": "/Autonomous_to_main",
+    "ros_feedback_topic": "/ROV_feedback_to_station",
+    "ros_node_name": "ai_vision_link",
+    "tcp_host": "0.0.0.0",
+    "tcp_port": 8765
+  },
+  "observation": {
+    "source": "mock",
+    "opencv_index": 0,
+    "opencv_url": "",
+    "socketio_url": "http://127.0.0.1:7000",
+    "socketio_event": "rgbFrame",
+    "ros_image_topic": "/oak/rgb/image_raw",
+    "frame_timeout_s": 2.0
+  },
+  "parking": {
+    "target_distance_cm_min": 30.0,
+    "target_distance_cm_max": 120.0,
+    "max_lateral_offset_fraction": 0.35,
+    "max_heading_error_deg": 25.0,
+    "require_depth": true
+  },
+  "log_level": "INFO"
+}

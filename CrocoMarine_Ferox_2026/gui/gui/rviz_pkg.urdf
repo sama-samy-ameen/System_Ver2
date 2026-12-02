@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- This URDF was automatically created by SolidWorks to URDF Exporter! Originally created by Stephen Brawner (brawner@gmail.com) 
+     Commit Version: 1.6.0-4-g7f85cfe  Build Version: 1.6.7995.38578
+     For more information, please see http://wiki.ros.org/sw_urdf_exporter -->
+<robot
+  name="draven_control">
+  <link
+    name="base_link">
+    <inertial>
+      <origin
+        xyz="-0.237119127668056 -0.0495958576685037 0.00445167319739401"
+        rpy="0 0 0" />
+      <mass
+        value="12.9492687403731" />
+      <inertia
+        ixx="0.0761635006545172"
+        ixy="3.75081847667045E-06"
+        ixz="6.86999762506847E-05"
+        iyy="0.108037029246628"
+        iyz="-0.000268106381028976"
+        izz="0.0665726841837033" />
+    </inertial>
+    <visual>
+      <origin
+        xyz="0 0 0"
+        rpy="1.5708 0 0" />
+      <geometry>
+        <mesh
+          filename="file:///home/mazen/Desktop/Crocomarine_Ferox/ROV-System2/gui/gui/FEROX.STL"
+          scale="0.001 0.001 0.001" />
+      </geometry>
+      <material
+        name="">
+          <color rgba="0.2862745 0.517647 0.4 0.9" />
+
+      </material>
+    </visual>
+    <collision>
+      <origin
+        xyz="0 0 0"
+        rpy="0 0 0" />
+      <geometry>
+        <mesh
+          filename="file:///home/mazen/Desktop/Crocomarine_Ferox/ROV-System2/gui/gui/FEROX.STL"
+          scale="0.001 0.001 0.001" />
+      </geometry>
+    </collision>
+  </link>
+</robot>
