@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import math
 import os
 from PyQt5 import uic
 from PyQt5.QtWidgets import QApplication, QMainWindow ,QFileDialog, QShortcut, QSpacerItem, QSizePolicy, QVBoxLayout
@@ -416,12 +417,12 @@ class Gui(QMainWindow ):
                 }
         self.ControlLabel.setText('Control')
         button_pressed = (self.joystickButtonReadings >> 4) & 1
-        if (self.sys >= 2 and self.magneto >= 2):
+        if orientation_valid:
             if button_pressed:               # Green : control is tmam        
                 self.ControlLabel.setStyleSheet(CSS['green'])
             else:                # Normal : control is tmam but button is not pressed
                 self.ControlLabel.setStyleSheet(CSS['normal'])
-        elif (self.sys < 2 or self.gyro < 2):
+        else:
             if button_pressed:                 # Red : control is not tmam and button is pressed
                 self.ControlLabel.setStyleSheet(CSS['red'])
             else:             # Red with opacity : control is not tmam but button is not pressed                    

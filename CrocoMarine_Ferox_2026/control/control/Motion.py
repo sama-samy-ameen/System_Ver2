@@ -124,7 +124,7 @@ class Motion():
         TFR =  (-forward + up - rotate - pitch - slide + roll)  ##
         TFL =  -(-forward + up + rotate - pitch + slide - roll)  ##
         TBR =  (-forward - up - rotate - pitch + slide - roll)  ##
-        TBL = (forward  + up - rotate + pitch + slide - roll)  ##
+        TBL = -(-forward  - up - rotate + pitch + slide - roll)  ##
 
         self.speeds=[TFR,TFL,TBR,TBL,BFR,BFL,BBR,BBL]
          

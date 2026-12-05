@@ -10,6 +10,10 @@ import pandas as pd
 from control.PID import *
 from PyQt5.QtCore import QThread, pyqtSignal
 
+from bno.sensor_reading.OAK_current_orientation import _ImuReader
+
+from bno.sensor_reading.OAK_error_rv import _ImuReader
+
 import time
 import threading
 
@@ -104,6 +108,10 @@ class Main(QThread):
 
         self._running = True
 
+        self.q_setpoint = [0,0,0,0]
+        self.q_current = [0,0,0,0]
+        self.check = 0
+
 
     def stop(self):
         self._running = False
@@ -126,7 +134,7 @@ class Main(QThread):
         if self.ros_thread.is_alive():
             self.ros_thread.join(timeout=1.0)
 
-    def run(self):
+    def run(self):  #should be edited with the pid quat values
         while self._running:
             ##################### GUI Signals #####################
             try:
@@ -145,12 +153,12 @@ class Main(QThread):
             self.motors_signal.emit(self.Feedback)
             #######################################################
 
-            self.pid_yaw = self.control_yaw.pid_control(
-                self.joy_axis[2], self.bno_msg.yaw, self.joy_max_speed
-            )
-            self.pid_pitch = self.control_pitch.pid_control(
-                self.joy_axis[1], self.bno_msg.pitch, self.joy_max_speed
-            )
+            # self.pid_yaw = self.control_yaw.pid_control(
+            #     self.joy_axis[2], self.bno_msg.yaw, self.joy_max_speed
+            # )
+            # self.pid_pitch = self.control_pitch.pid_control(
+            #     self.joy_axis[1], self.bno_msg.pitch, self.joy_max_speed
+            # )
 
             # if ((abs(self.bno_msg.pitch-self.initial_pitch_angle)>30) and
             #     (abs(self.bno_msg.pitch-self.initial_pitch_angle)<330)):
@@ -320,19 +328,33 @@ class main_node(Node):
 
 
     def BNO_callback(self, msg : Bno):
-        self.main.bno_msg.yaw = msg.yaw
-        self.main.bno_msg.pitch = msg.pitch
-        self.main.bno_msg.calibration = msg.calibration
+        self.q_current[0] = msg.w
+        self.q_current[1] = msg.x
+        self.q_current[2] = msg.y
+        self.q_current[3] = msg.z
 
-        if not self.main.imu_setpoint_flag:
-            self.main.control_yaw.pid_intialzie(self.main.bno_msg.yaw)
-            self.main.control_pitch.pid_intialzie(self.main.bno_msg.pitch)
-            self.main.imu_setpoint_flag = True
-            self.get_logger().info(f"Setpoint pitch = {self.main.bno_msg.pitch}")
+        for i in self.main.joy_axis:
+            if i != 0:
+               self.check+=5
+        if self.check == 5:
+            self.update()
+            self.q_setpoint = self.q_current
+        
         else:
-            self.yaw_pid_dynamic_tuning()
-            self.pitch_pid_dynamic_tuning()
-            # self.main.initial_pitch_angle = self.main.bno_msg.pitch
+            self.get_rv(self.q_cur, self.q_setpoint)
+            self.update()
+            self.q_setpoint = self.q_current
+            
+
+        # if not self.main.imu_setpoint_flag:
+        #     self.main.control_yaw.pid_intialzie(self.main.bno_msg.yaw)
+        #     self.main.control_pitch.pid_intialzie(self.main.bno_msg.pitch)
+        #     self.main.imu_setpoint_flag = True
+        #     self.get_logger().info(f"Setpoint pitch = {self.main.bno_msg.pitch}")
+        # else:
+        #     self.yaw_pid_dynamic_tuning()
+        #     self.pitch_pid_dynamic_tuning()
+        #     # self.main.initial_pitch_angle = self.main.bno_msg.pitch
             # self.get_logger().info(f"Setpoint yaw = {self.main.bno_msg.yaw}")
             # self.get_logger().info(f"Setpoint pitch = {self.main.bno_msg.pitch}")
 
