@@ -1,5 +1,14 @@
 #!/usr/bin/env python3
 
+# setpoint [1,0,0,0] 
+# sending pid value as (yaw,pitch,roll)
+# updpating the functions with the errors
+# check the msg 
+#  
+
+
+
+
 import rclpy
 from rclpy.node import Node
 from custom_interfaces.msg import Bno, JoyRead, Raspberry, TempFeedback, Vector2
@@ -91,6 +100,7 @@ class Main(QThread):
         #STABILITY SYSTEM AND MOTION
         self.motion = Motion()
         self.initial_pitch_angle =0
+        #get rv , store there variables
         self.control_yaw   = PID(0,yawPid_para[0] , yawPid_para[1], yawPid_para[2])  
         self.control_pitch = PID(0,pitchPid_para[0] , pitchPid_para[1], pitchPid_para[2])
         
@@ -109,7 +119,7 @@ class Main(QThread):
         self._running = True
 
         self.q_setpoint = [0,0,0,0]
-        self.q_current = [0,0,0,0]
+        self.q_current = self.get_quat_readings()
         self.check = 0
 
 
@@ -153,16 +163,16 @@ class Main(QThread):
             self.motors_signal.emit(self.Feedback)
             #######################################################
 
-            # self.pid_yaw = self.control_yaw.pid_control(
-            #     self.joy_axis[2], self.bno_msg.yaw, self.joy_max_speed
-            # )
-            # self.pid_pitch = self.control_pitch.pid_control(
-            #     self.joy_axis[1], self.bno_msg.pitch, self.joy_max_speed
-            # )
+            self.pid_yaw = self.control_yaw.pid_control#new_pid will take the error msg(
+                self.joy_axis[2], self.bno_msg.yaw, self.joy_max_speed
+            )
+            self.pid_pitch = self.control_pitch.pid_control(
+                self.joy_axis[1], self.bno_msg.pitch, self.joy_max_speed
+            )
 
-            # if ((abs(self.bno_msg.pitch-self.initial_pitch_angle)>30) and
-            #     (abs(self.bno_msg.pitch-self.initial_pitch_angle)<330)):
-            #     self.pid_yaw = 0
+            if ((abs(self.bno_msg.pitch-self.initial_pitch_angle)>30) and
+                (abs(self.bno_msg.pitch-self.initial_pitch_angle)<330)):
+                self.pid_yaw = 0
                 
 
             thruster_speeds = self._compute_thruster_speeds()
@@ -328,16 +338,17 @@ class main_node(Node):
 
 
     def BNO_callback(self, msg : Bno):
+
         self.q_current[0] = msg.w
         self.q_current[1] = msg.x
         self.q_current[2] = msg.y
         self.q_current[3] = msg.z
 
         for i in self.main.joy_axis:
+            # none is 0
             if i != 0:
                self.check+=5
         if self.check == 5:
-            self.update()
             self.q_setpoint = self.q_current
         
         else:
