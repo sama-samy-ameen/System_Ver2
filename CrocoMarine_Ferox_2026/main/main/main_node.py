@@ -30,6 +30,7 @@ import threading
 
 yawPid_para = [4, 0, 0]
 pitchPid_para = [4, 0, 0]
+rollPid_para = [4, 0, 0]
 
 # Autonomous control (from the AI computer over /Autonomous_to_main) is only
 # used while the AutoMotionButton is held AND the last command is fresh. This
@@ -103,9 +104,11 @@ class Main(QThread):
         #get rv , store there variables
         self.control_yaw   = PID(0,yawPid_para[0] , yawPid_para[1], yawPid_para[2])  
         self.control_pitch = PID(0,pitchPid_para[0] , pitchPid_para[1], pitchPid_para[2])
-        
+        self.control_roll = PID(0, rollPid_para[0], rollPid_para[1], rollPid_para[2])
+
         self.pid_yaw = 0
         self.pid_pitch = 0
+        self.pid_roll = 0
         self.Feedback = TempFeedback()
         
         self.imu_setpoint_flag = False
@@ -168,10 +171,16 @@ class Main(QThread):
             self.pid_pitch = self.control_pitch.pid_control(
                 self.joy_axis[1], self.bno_msg.pitch, self.joy_max_speed
             )
+            self.pid_roll = self.control_roll.pid_control(
+                self.joy_axis[2], self.bno_msg.roll, self.joy_max_speed
+            )
 
             if ((abs(self.bno_msg.pitch-self.initial_pitch_angle)>30) and
                 (abs(self.bno_msg.pitch-self.initial_pitch_angle)<330)):
                 self.pid_yaw = 0
+            # if ((abs(self.bno_msg.pitch-self.initial_pitch_angle)>30) and
+            #     (abs(self.bno_msg.pitch-self.initial_pitch_angle)<330)):
+            #     self.pid_yaw = 0
                 
 
             thruster_speeds = self._compute_thruster_speeds()
@@ -216,6 +225,7 @@ class Main(QThread):
                     self.joy_max_speed,
                     self.pid_yaw,
                     self.pid_pitch,
+                    self.pid_roll,
                 )
                 return list(speeds)
             # Button held but no fresh autonomous command: hold neutral.
@@ -226,6 +236,7 @@ class Main(QThread):
             self.joy_max_speed,
             self.pid_yaw,
             self.pid_pitch,
+            self.pid_roll,
             self.ReversedButton,
         )
 
@@ -323,6 +334,11 @@ class main_node(Node):
         self.main.control_pitch.ki = pitchPid_para[1] * self.main.ControlButton
         self.main.control_pitch.kd = pitchPid_para[2] * self.main.ControlButton
 
+    def roll_pid_dynamic_tuning(self):
+        self.main.control_roll.kp = rollPid_para[0] * self.main.ControlButton
+        self.main.control_roll.ki = rollPid_para[1] * self.main.ControlButton
+        self.main.control_roll.kd = rollPid_para[2] * self.main.ControlButton
+
     def Joystick_callback(self, msg : JoyRead):
         self.main.joy_buttons = msg.buttons
         self.main.joy_axis = msg.axis 
@@ -351,6 +367,10 @@ class main_node(Node):
             self.q_setpoint = self.q_current
         
         else:
+            self.yaw_pid_dynamic_tuning()
+            self.pitch_pid_dynamic_tuning()
+            self.roll_pid_dynamic_tuning()
+            # self.main.initial_pitch_angle = self.main.bno_msg.pitch
             self.get_rv(self.q_cur, self.q_setpoint)
             self.update()
             self.q_setpoint = self.q_current
@@ -364,9 +384,11 @@ class main_node(Node):
         # else:
         #     self.yaw_pid_dynamic_tuning()
         #     self.pitch_pid_dynamic_tuning()
+        #     self.roll_pid_dynamic_tuning()
         #     # self.main.initial_pitch_angle = self.main.bno_msg.pitch
             # self.get_logger().info(f"Setpoint yaw = {self.main.bno_msg.yaw}")
             # self.get_logger().info(f"Setpoint pitch = {self.main.bno_msg.pitch}")
+            # self.get_logger().info(f"Setpoint roll = {self.main.bno_msg.roll}")
 
     def Autonomous_callback(self, msg : Vector2):
         self.main.Autonomous_axis = msg

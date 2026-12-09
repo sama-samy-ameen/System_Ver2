@@ -7,7 +7,7 @@ from PyQt5.QtCore import QTimer, QTime, QSize, Qt
 from PyQt5.QtGui import QKeySequence
 import pandas as pd
 from main.main_node import Main
-from main.main_node import yawPid_para, pitchPid_para   
+from main.main_node import yawPid_para, pitchPid_para, rollPid_para
 from custom_interfaces.msg import Bno
 import logo_rc as logo_rc
 import ferox_bg_rc as ferox_bg_rc
@@ -109,11 +109,15 @@ class Gui(QMainWindow ):
         self.returnYaw.clicked.connect(self.return_yaw)
         self.cancelPitch.clicked.connect(self.cancel_pitch_control)
         self.returnPitch.clicked.connect(self.return_pitch)
+        self.cancelRoll.clicked.connect(self.cancel_roll_control)
+        self.returnRoll.clicked.connect(self.return_roll)
         #STABILITY SYSTEM FLAGS
         self.yawFlag = False 
         self.yawFlag2 = True
         self.pitchFlag = False
         self.pitchFlag2 = True
+        self.rollFlag = False
+        self.rollFlag2 = True
         self.firstMissonEntry = True
         self.FloatProcessFlag=True
         self.depthReturnButton.clicked.connect(self.show_main_page)
@@ -142,12 +146,19 @@ class Gui(QMainWindow ):
         self.pitch_kp_slider.setMaximum(2000)
         self.pitch_ki_slider.setMaximum(2000)
         self.pitch_kd_slider.setMaximum(2000)
+        self.roll_kp_slider.setMaximum(2000)
+        self.roll_ki_slider.setMaximum(2000)
+        self.roll_kd_slider.setMaximum(2000)
         self.yaw_kp_slider.setSingleStep(1) 
         self.yaw_ki_slider.setSingleStep(1)
         self.yaw_kd_slider.setSingleStep(1)
         self.pitch_kp_slider.setSingleStep(1)
         self.pitch_ki_slider.setSingleStep(1)
         self.pitch_kd_slider.setSingleStep(1)
+        self.roll_kd_slider.setMaximum(2000)
+        self.roll_kp_slider.setSingleStep(1)
+        self.roll_ki_slider.setSingleStep(1)
+        self.roll_kd_slider.setSingleStep(1)
         self.yaw_kp_slider.valueChanged.connect(lambda value: self.yaw_update_kp (value)) 
         self.yaw_kp_slider.setValue(round(yawPid_para[0]*100))
         self.yaw_ki_slider.valueChanged.connect(lambda value: self.yaw_update_ki (value))
@@ -160,6 +171,12 @@ class Gui(QMainWindow ):
         self.pitch_ki_slider.setValue(round(pitchPid_para[1]*100))
         self.pitch_kd_slider.valueChanged.connect(lambda value: self.pitch_update_kd (value))
         self.pitch_kd_slider.setValue(round(pitchPid_para[2]*100))
+        self.roll_kp_slider.valueChanged.connect(lambda value: self.roll_update_kp (value))
+        self.roll_kp_slider.setValue(round(rollPid_para[0]*100))
+        self.roll_ki_slider.valueChanged.connect(lambda value: self.roll_update_ki (value))
+        self.roll_ki_slider.setValue(round(rollPid_para[1]*100))
+        self.roll_kd_slider.valueChanged.connect(lambda value: self.roll_update_kd (value))
+        self.roll_kd_slider.setValue(round(rollPid_para[2]*100))
 
         #STARTING THREAD
         self.main_thread.start()
@@ -343,7 +360,22 @@ class Gui(QMainWindow ):
         self.kd = value / 100
         pitchPid_para[2] = self.kd
         self.pitch_kd_label.setText(f"{self.kd:.2f}")
-    
+
+    def roll_update_kp(self, value):
+        self.kp = value / 100
+        rollPid_para[0] = self.kp
+        self.roll_kp_label.setText(f"{self.kp:.2f}")
+
+    def roll_update_ki(self, value):
+        self.ki = value / 100
+        rollPid_para[1] = self.ki
+        self.roll_ki_label.setText(f"{self.ki:.2f}")
+
+    def roll_update_kd(self, value):
+        self.kd = value / 100
+        rollPid_para[2] = self.kd
+        self.roll_kd_label.setText(f"{self.kd:.2f}")
+
     def cancel_yaw_control(self): 
         if self.yawFlag2:
             if not self.yawFlag:
@@ -385,7 +417,28 @@ class Gui(QMainWindow ):
                 self.pitch_kp_slider.setValue(self.temp_pitch_kp)
                 self.pitch_ki_slider.setValue(self.temp_pitch_ki)
                 self.pitch_kd_slider.setValue(self.temp_pitch_kd)
-    
+
+    def cancel_roll_control(self):
+        if self.rollFlag2:
+            if not self.rollFlag:
+                self.temp_roll_kp = self.roll_kp_slider.value()
+                self.temp_rollw_ki = self.roll_ki_slider.value()
+                self.temp_roll_kd = self.roll_kd_slider.value()
+                self.roll_update_kp(0)
+                self.roll_update_ki(0)
+                self.roll_update_kd(0)
+                self.roll_kp_slider.setValue(0)
+                self.roll_ki_slider.setValue(0)
+                self.roll_kd_slider.setValue(0)
+                self.rollFlag2 = False
+            elif self.rollFlag:
+                self.roll_update_kp(self.temp_roll_kp)
+                self.roll_update_ki(self.temp_roll_ki)
+                self.roll_update_kd(self.temp_roll_kd)
+                self.roll_kp_slider.setValue(self.temp_roll_kp)
+                self.roll_ki_slider.setValue(self.temp_roll_ki)
+                self.roll_kd_slider.setValue(self.temp_roll_kd)
+
     def return_yaw(self):
         self.yawFlag = True
         self.yawFlag2 = True
@@ -399,9 +452,16 @@ class Gui(QMainWindow ):
         self.cancel_pitch_control()
         self.pitchFlag = False
         self.pitchFlag2 = True
-    
+
+    def return_roll(self):
+        self.rollFlag = True
+        self.rollFlag2 = True
+        self.cancel_roll_control()
+        self.rollFlag = False
+        self.rollFlag2 = True
+
     def ControlHandler(self, data): 
-        self.YawLabel.setText(str(data.yaw))
+        self.RollLabel.setText(str(data.roll))
         self.PitchLabel.setText(str(data.pitch))
         self.sys = data.calibration[0]
         self.magneto = data.calibration[3]
