@@ -164,8 +164,7 @@ class Main(QThread):
             #######################################################
 
             self.pid_yaw = self.control_yaw.pid_control#new_pid will take the error msg(
-                self.joy_axis[2], self.bno_msg.yaw, self.joy_max_speed
-            )
+            self.joy_axis[2], self.bno_msg.yaw, self.joy_max_speed)
             self.pid_pitch = self.control_pitch.pid_control(
                 self.joy_axis[1], self.bno_msg.pitch, self.joy_max_speed
             )
