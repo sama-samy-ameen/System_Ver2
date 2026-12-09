@@ -52,7 +52,11 @@ Usage in main:
 
 pid = PID(kp=1.0, ki=0.5, kd=0.05, T=0.02)
 
-for error in [10.0, 8.0, 5.0, 2.0, 0.0]:
+for error 
+
+        #get rv , store there variables
+        self.rotation_vectors = get_rv(self.q_current, self.q_setpoint)
+        self.control_yaw   in [10.0, 8.0, 5.0, 2.0, 0.0]:
     out = pid.compute(error, max_out=100)
     print(f"error={error:6.2f}  output={out:8.3f}") 
 

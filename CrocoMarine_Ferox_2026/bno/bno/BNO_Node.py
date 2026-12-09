@@ -25,10 +25,10 @@ class BNO_Node(Node):
     def BNO_Get(self):
         
         msg = Bno()
-        self.q[0] = msg.w
-        self.q[1] = msg.x
-        self.q[2] = msg.y
-        self.q[3] = msg.z
+        self.yawError[0] = msg.yaw_error
+        self.pitchError[1] = msg.pitch_error
+        self.rollError[2] = msg.roll_error
+       
     
         self.pub.publish(msg)
 

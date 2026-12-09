@@ -7,21 +7,21 @@
 #  
 
 
-
+# from bno.bno.sensor_reading.OAK_error_rv import get_rv , get_quat_readings
 
 import rclpy
 from rclpy.node import Node
 from custom_interfaces.msg import Bno, JoyRead, Raspberry, TempFeedback, Vector2
 from std_msgs.msg import UInt16
 
-from control.Motion import *
+from control.control.Motion import *
 import pandas as pd
-from control.PID import *
+from control.control.PID import *
 from PyQt5.QtCore import QThread, pyqtSignal
 
-from bno.sensor_reading.OAK_current_orientation import _ImuReader
+from bno.bno.sensor_reading.OAK_current_orientation import get_quat_readings
 
-from bno.sensor_reading.OAK_error_rv import _ImuReader
+from bno.bno.sensor_reading.OAK_error_rv import get_rv
 
 import time
 import threading
@@ -100,8 +100,11 @@ class Main(QThread):
 
         #STABILITY SYSTEM AND MOTION
         self.motion = Motion()
-        self.initial_pitch_angle =0
+        self.initial_pitch_angle = 0
+        
+
         #get rv , store there variables
+        self.rotation_vectors = get_rv(self.q_current, self.q_setpoint)
         self.control_yaw   = PID(0,yawPid_para[0] , yawPid_para[1], yawPid_para[2])  
         self.control_pitch = PID(0,pitchPid_para[0] , pitchPid_para[1], pitchPid_para[2])
         self.control_roll = PID(0, rollPid_para[0], rollPid_para[1], rollPid_para[2])
@@ -121,9 +124,16 @@ class Main(QThread):
 
         self._running = True
 
-        self.q_setpoint = [0,0,0,0]
+        # for quaternion and rotation vector
+        self.q_setpoint = [1,0,0,0]
         self.q_current = self.get_quat_readings()
-        self.check = 0
+        self.yaw_error = 0
+        self.pitch_error = 0
+        self.roll_error = 0
+        self.rv_error = [0,0,0]
+
+        
+        
 
 
     def stop(self):
@@ -165,9 +175,11 @@ class Main(QThread):
             self.BnoSignal.emit(self.bno_msg)
             self.motors_signal.emit(self.Feedback)
             #######################################################
+            #send error to pid , rotation_error 
+        
+            self.pid_yaw = self.control_yaw.pid_control
+            (self.joy_axis[2], self.bno_msg.yaw, self.joy_max_speed)
 
-            self.pid_yaw = self.control_yaw.pid_control#new_pid will take the error msg(
-            self.joy_axis[2], self.bno_msg.yaw, self.joy_max_speed)
             self.pid_pitch = self.control_pitch.pid_control(
                 self.joy_axis[1], self.bno_msg.pitch, self.joy_max_speed
             )
@@ -178,10 +190,10 @@ class Main(QThread):
             if ((abs(self.bno_msg.pitch-self.initial_pitch_angle)>30) and
                 (abs(self.bno_msg.pitch-self.initial_pitch_angle)<330)):
                 self.pid_yaw = 0
-            # if ((abs(self.bno_msg.pitch-self.initial_pitch_angle)>30) and
-            #     (abs(self.bno_msg.pitch-self.initial_pitch_angle)<330)):
-            #     self.pid_yaw = 0
-                
+
+
+            
+           
 
             thruster_speeds = self._compute_thruster_speeds()
 
@@ -354,41 +366,26 @@ class main_node(Node):
 
     def BNO_callback(self, msg : Bno):
 
-        self.q_current[0] = msg.w
-        self.q_current[1] = msg.x
-        self.q_current[2] = msg.y
-        self.q_current[3] = msg.z
+        self.yaw_error = msg.yaw_error
+        self.pitch_error = msg.pitch_error
+        self.roll_error = msg.roll_error
 
         for i in self.main.joy_axis:
             # none is 0
             if i != 0:
                self.check+=5
         if self.check == 5:
+            self.check = 0
+            self.q_current = self.get_quat_readings()
             self.q_setpoint = self.q_current
         
         else:
-            self.yaw_pid_dynamic_tuning()
-            self.pitch_pid_dynamic_tuning()
-            self.roll_pid_dynamic_tuning()
-            # self.main.initial_pitch_angle = self.main.bno_msg.pitch
-            self.get_rv(self.q_cur, self.q_setpoint)
-            self.update()
-            self.q_setpoint = self.q_current
+            self.check = 0
+            self.rv_error=self.get_rv(self.q_cur, self.q_setpoint)
             
-
-        # if not self.main.imu_setpoint_flag:
-        #     self.main.control_yaw.pid_intialzie(self.main.bno_msg.yaw)
-        #     self.main.control_pitch.pid_intialzie(self.main.bno_msg.pitch)
-        #     self.main.imu_setpoint_flag = True
-        #     self.get_logger().info(f"Setpoint pitch = {self.main.bno_msg.pitch}")
-        # else:
-        #     self.yaw_pid_dynamic_tuning()
-        #     self.pitch_pid_dynamic_tuning()
-        #     self.roll_pid_dynamic_tuning()
-        #     # self.main.initial_pitch_angle = self.main.bno_msg.pitch
-            # self.get_logger().info(f"Setpoint yaw = {self.main.bno_msg.yaw}")
-            # self.get_logger().info(f"Setpoint pitch = {self.main.bno_msg.pitch}")
-            # self.get_logger().info(f"Setpoint roll = {self.main.bno_msg.roll}")
+            self.q_current = self.get_quat_readings()
+            self.q_setpoint = self.q_current
+     
 
     def Autonomous_callback(self, msg : Vector2):
         self.main.Autonomous_axis = msg

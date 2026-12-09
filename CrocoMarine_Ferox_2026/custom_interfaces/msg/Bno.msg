@@ -1,7 +1,6 @@
-float32 w
-float32 x
-float32 y
-float32 z
+float32 yaw_error
+float32 pitch_error
+float32 roll_error
 
 
 
