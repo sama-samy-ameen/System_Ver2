@@ -186,7 +186,7 @@ class Main(QThread):
             # none is 0
                 if i != 0:
                     self.check+=1  #edit to 1
-            # two axis , pitch and yaw 
+            # two axis , pitch and yaw with those indeces
             # self.pid_yaw = self.control_yaw.pid_control(
             #     self.joy_axis[2], self.bno_msg.yaw, self.joy_max_speed
             # )
