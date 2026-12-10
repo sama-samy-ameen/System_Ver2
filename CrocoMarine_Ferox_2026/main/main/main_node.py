@@ -1,14 +1,5 @@
 #!/usr/bin/env python3
 
-# setpoint [1,0,0,0] 
-# sending pid value as (yaw,pitch,roll)
-# updpating the functions with the errors
-# check the msg 
-#  
-
-
-# from bno.bno.sensor_reading.OAK_error_rv import get_rv , get_quat_readings
-
 from dbm import error
 
 import rclpy
@@ -22,17 +13,15 @@ from control.control.PID import *
 from PyQt5.QtCore import QThread, pyqtSignal
 
 from bno.bno.sensor_reading.OAK_current_orientation import get_quat_readings
-
 from bno.bno.sensor_reading.OAK_error_rv import get_rv
+# from bno.bno.sensor_reading.MPU_current_orientation import get_quat_readings
+# from bno.bno.sensor_reading.MPU_error_rv import get_rv
 
 import time
 import threading
 
 # from main.fix_motors import fix_motors
 
-yawPid_para = [4, 0, 0]
-pitchPid_para = [4, 0, 0]
-rollPid_para = [4, 0, 0]
 
 # Autonomous control (from the AI computer over /Autonomous_to_main) is only
 # used while the AutoMotionButton is held AND the last command is fresh. This
@@ -112,9 +101,15 @@ class Main(QThread):
         self.roll_control = 0
         self.yaw_control = 0
         self.pitch_control = 0
-        
 
+        #for gui
+        
+        
+        #check integrarion with gui or pid 
         self.pid = PID(kp=1.0, ki=0.5, kd=0.05, T=0.02)
+        self.control_yaw   = PID(0,yawPid_para[0] , yawPid_para[1], yawPid_para[2])  
+        self.control_pitch = PID(0,pitchPid_para[0] , pitchPid_para[1], pitchPid_para[2])
+        self.control_roll = PID(0,rollPid_para[0] , rollPid_para[1], rollPid_para[2])
         
         self.Feedback = TempFeedback()
         
@@ -131,7 +126,7 @@ class Main(QThread):
         # for quaternion and rotation vector
         self.q_setpoint = [1,0,0,0]
         self.q_current = get_quat_readings()
-        
+        self.check = 0
 
         
         
@@ -178,21 +173,21 @@ class Main(QThread):
             #######################################################
             
 
-            self.q_current = self.get_quat_readings()
+            self.q_current = get_quat_readings()
            
-            for i in self.main.joy_axis:
+            for i in self.joy_axis:
             # none is 0
                 if i != 0:
                     self.check+=5
             
             if self.check == 5: #pilot doesnt need control 
                 self.check = 0
-                self.q_current = self.get_quat_readings()
+                self.q_current = get_quat_readings()
                 self.q_setpoint = self.q_current
                     
             else: #control is needed
                 self.check = 0
-                self.pid_yaw ,self.pid_pitch,self.pid_roll = self.get_rv(self.q_current, 
+                self.pid_yaw ,self.pid_pitch,self.pid_roll = get_rv(self.q_current, 
                 self.q_setpoint)
             
                 
@@ -201,7 +196,7 @@ class Main(QThread):
                 self.pitch_control=PID.compute(self.pid_pitch, max_out=100)  
                 self.roll_control=PID.compute(self.pid_roll, max_out=100) 
 
-
+                self.q_current = get_quat_readings()
                 self.q_setpoint = self.q_current
                 
 
