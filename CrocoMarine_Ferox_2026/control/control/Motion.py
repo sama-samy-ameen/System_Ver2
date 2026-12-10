@@ -4,7 +4,7 @@ from custom_interfaces.msg import  Vector2
 import numpy as np
 class Motion():   
 
-    def manual_motion(self, axis, max_speed, PID_YAW, PID_PITCH, reverse = 1):     
+    def manual_motion(self, axis, max_speed, PID_YAW, PID_PITCH, PID_ROLL ,reverse = 1):     
         # we should add yaw_pid to rotate and pitch_pid to pithc     
         # print("yaw: "+str(PID_YAW))
         # print("Pitch:"+str(PID_PITCH))
@@ -14,7 +14,7 @@ class Motion():
         self.slide      =  axis[4] * max_speed * reverse
         self.pitch      =  axis[1] * max_speed * reverse + PID_PITCH
         self.up         =  axis[3] * max_speed 
-        self.roll       =  0 #axis[5] * max_speed
+        self.roll       =  0+ PID_ROLL #axis[5] * max_speed
         self.eight_motors_configuration(self.forward,self.up,self.rotate,self.pitch,self.slide,self.roll)
         # self.four_motors_configuration(self.forward,self.up,self.rotate,self.pitch,self.slide,self.roll)
         # self.six_motors_configuration(self.forward,self.up,self.rotate,self.pitch,self.slide,self.roll)

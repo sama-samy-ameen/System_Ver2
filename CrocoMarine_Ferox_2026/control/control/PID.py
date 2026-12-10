@@ -52,6 +52,7 @@ Usage in main:
 
 pid = PID(kp=1.0, ki=0.5, kd=0.05, T=0.02)
 
+<<<<<<< HEAD
 for error 
 
         #get rv , store there variables
@@ -60,4 +61,10 @@ for error
     out = pid.compute(error, max_out=100)
     print(f"error={error:6.2f}  output={out:8.3f}") 
 
+=======
+for error in [10.0, 8.0, 5.0, 2.0, 0.0]:
+    out = pid.compute(error, max_out=100)
+    print(f"error={error:6.2f}  output={out:8.3f}") 
+
+>>>>>>> 1c9a5fa13f067e6d2ba5ae320e42175473786f29
 """

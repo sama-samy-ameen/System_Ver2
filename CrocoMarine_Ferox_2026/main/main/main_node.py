@@ -29,7 +29,7 @@ import time
 import threading
 
 # from main.fix_motors import fix_motors
-
+#for gui , kp,...
 yawPid_para = [4, 0, 0]
 pitchPid_para = [4, 0, 0]
 rollPid_para = [4, 0, 0]
@@ -131,6 +131,8 @@ class Main(QThread):
         # for quaternion and rotation vector
         self.q_setpoint = [1,0,0,0]
         self.q_current = get_quat_readings()
+        # bno node , get quat readings , and send them to main
+          
         
 
         
@@ -180,22 +182,30 @@ class Main(QThread):
 
             self.q_current = self.get_quat_readings()
            
-            for i in self.main.joy_axis:
+            for i in self.main.joy_axis:   
             # none is 0
                 if i != 0:
-                    self.check+=5
-            
+                    self.check+=1  #edit to 1
+            # two axis , pitch and yaw 
+            # self.pid_yaw = self.control_yaw.pid_control(
+            #     self.joy_axis[2], self.bno_msg.yaw, self.joy_max_speed
+            # )
+            # self.pid_pitch = self.control_pitch.pid_control(
+            #     self.joy_axis[1], self.bno_msg.pitch, self.joy_max_speed
+
+            # ) if != 0 update setpoint , pilot is controlling  , using if and or
             if self.check == 5: #pilot doesnt need control 
-                self.check = 0
+                self.check = 0 #no control needed
                 self.q_current = self.get_quat_readings()
                 self.q_setpoint = self.q_current
                     
             else: #control is needed
                 self.check = 0
+                # rename to error 'clean code'
                 self.pid_yaw ,self.pid_pitch,self.pid_roll = self.get_rv(self.q_current, 
                 self.q_setpoint)
             
-                
+                # edit , make obj from pid class in the setup 
                 self.yaw_control=PID.compute(self.pid_yaw, max_out=100)  
                 self.q_setpoint = self.q_current
                 self.pitch_control=PID.compute(self.pid_pitch, max_out=100)  
@@ -259,7 +269,7 @@ class Main(QThread):
         return self.motion.manual_motion(
             [x/100 for x in self.joy_axis],
             self.joy_max_speed,
-            self.yaw_control,
+            self.yaw_control,# pid error values , same arrangment
             self.pitch_control,
             self.roll_control,
             self.ReversedButton,
