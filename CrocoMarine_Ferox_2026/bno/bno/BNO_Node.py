@@ -5,8 +5,9 @@ import os
 
 from rclpy.node import Node
 from custom_interfaces.msg import Bno
+from bno.sensor_reading.OAK_current_orientation import get_quat_readings
 
-from bno.examples.simpletest import get_calibration, get_readings
+#from bno.examples.simpletest import get_calibration, get_readings
 
 
 class BNO_Node(Node):
@@ -24,12 +25,13 @@ class BNO_Node(Node):
     
     def BNO_Get(self):
         msg = Bno()
-        msg.calibration = get_calibration()
-        yaw, roll, pitch = get_readings()
-        msg.pitch = pitch
-        msg.roll = roll
-        msg.yaw = yaw
-	
+        orientation = get_quat_readings()
+        msg.w = orientation[0]
+        msg.x = orientation[1]
+        msg.y = orientation[2]
+        msg.z = orientation[3]
+       
+
         self.get_logger().info(str(msg))
 
         self.pub.publish(msg)

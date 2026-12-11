@@ -7,9 +7,9 @@ from rclpy.node import Node
 from custom_interfaces.msg import Bno, JoyRead, Raspberry, TempFeedback, Vector2
 from std_msgs.msg import UInt16
 
-from control.control.Motion import *
+from control.Motion import *
 import pandas as pd
-from control.control.PID import *
+from control.PID import *
 from PyQt5.QtCore import QThread, pyqtSignal
 
 from bno.bno.sensor_reading.OAK_current_orientation import get_quat_readings
@@ -75,7 +75,7 @@ class Main(QThread):
         )
         self.ros_thread.start()
 
-        self.bno_msg = Bno()
+        self.q_current = Bno() 
 
         #BUFFERS AND PLACEHOLDERS
         self.raspberry_msg = Raspberry()
@@ -95,16 +95,24 @@ class Main(QThread):
         
 
         #get rv , store there variables
-        self.pid_yaw = 0
-        self.pid_pitch = 0
-        self.pid_roll = 0
-        self.roll_control = 0
-        self.yaw_control = 0
-        self.pitch_control = 0
+        self.error_yaw = 0
+        self.error_pitch = 0
+        self.error_roll = 0
+        self.yaw_PID = 0
+        self.pitch_PID = 0
+        self.roll_PID = 0
 
+        # pid instances for yaw, pitch, and roll control
+        self.yaw_control=PID(kp=1.0, ki=0.5, kd=0.05)
+        self.pitch_control=PID(kp=1.0, ki=0.5, kd=0.05)
+        self.roll_control=PID(kp=1.0, ki=0.5, kd=0.05)
+
+ 
         #for gui
-        
-        
+        self.yawPid_para = [4, 0, 0]   # [1, 0.5, 0.05] ?
+        self.pitchPid_para = [4, 0, 0]
+        self.rollPid_para = [4, 0, 0]
+
         
         self.Feedback = TempFeedback()
         
@@ -120,9 +128,8 @@ class Main(QThread):
 
         # for quaternion and rotation vector
         self.q_setpoint = [1,0,0,0]
-        self.q_current = get_quat_readings()
-        # bno node , get quat readings , and send them to main
-          
+        
+      
         self.check = 0
 
         
@@ -150,7 +157,7 @@ class Main(QThread):
         if self.ros_thread.is_alive():
             self.ros_thread.join(timeout=1.0)
 
-    def run(self):  #should be edited with the pid quat values
+    def run(self): 
         while self._running:
             ##################### GUI Signals #####################
             try:
@@ -168,45 +175,21 @@ class Main(QThread):
             self.BnoSignal.emit(self.bno_msg)
             self.motors_signal.emit(self.Feedback)
             #######################################################
-            
-
-            self.q_current = get_quat_readings()
            
-            for i in self.joy_axis:
-            # none is 0
-                if i != 0:
-                    self.check+=1  #edit to 1
-            # two axis , pitch and yaw with those indeces
-            # self.pid_yaw = self.control_yaw.pid_control(
-            #     self.joy_axis[2], self.bno_msg.yaw, self.joy_max_speed
-            # )
-            # self.pid_pitch = self.control_pitch.pid_control(
-            #     self.joy_axis[1], self.bno_msg.pitch, self.joy_max_speed
 
-            # ) if != 0 update setpoint , pilot is controlling  , using if and or
-            if self.check == 5: #pilot doesnt need control 
-                self.check = 0 #no control needed
-                self.q_current = get_quat_readings()
+            if self.joy_axis[2] or self.joy_axis[1] !=0 :
                 self.q_setpoint = self.q_current
-                    
-            else: #control is needed
-                self.check = 0
-                # rename to error 'clean code'
-                self.pid_yaw ,self.pid_pitch,self.pid_roll = get_rv(self.q_current, 
-                self.q_setpoint)
-            
-                # edit , make obj from pid class in the setup 
-                self.yaw_control=PID.compute(self.pid_yaw, max_out=100)  
-                self.q_setpoint = self.q_current
-                self.pitch_control=PID.compute(self.pid_pitch, max_out=100)  
-                self.roll_control=PID.compute(self.pid_roll, max_out=100) 
-
-                self.q_current = get_quat_readings()
-                self.q_setpoint = self.q_current
-                
-
-            
-            
+            else:
+                self.error_yaw ,self.error_pitch,self.error_roll = get_rv(self.q_current, 
+                                self.q_setpoint)
+                            
+            # edit , make obj from pid class in the setup
+             
+            self.yaw_PID = self.yaw__control.PID.compute(self.error_yaw, max_out=100) 
+            self.pitch_PID = self.pitch_control.PID.compute(self.error_pitch, max_out=100)  
+            self.roll_PID = self.roll_control.PID.compute(self.error_roll, max_out=100) 
+                  
+            self.q_setpoint = self.q_current
 
             thruster_speeds = self._compute_thruster_speeds()
 
@@ -248,9 +231,9 @@ class Main(QThread):
                 speeds, _gripper_state = self.motion.auto_motion(
                     self.Autonomous_axis,
                     self.joy_max_speed,
-                    self.yaw_control,
-                    self.pitch_control,
-                    self.roll_control,
+                    self.yaw_PID,
+                    self.pitch_PID,
+                    self.roll_PID,
                 )
                 return list(speeds)
             # Button held but no fresh autonomous command: hold neutral.
@@ -259,9 +242,9 @@ class Main(QThread):
         return self.motion.manual_motion(
             [x/100 for x in self.joy_axis],
             self.joy_max_speed,
-            self.yaw_control,# pid error values , same arrangment
-            self.pitch_control,
-            self.roll_control,
+            self.yaw_PID,  # pid error values , same arrangment
+            self.pitch_PID,
+            self.roll_PID,
             self.ReversedButton,
         )
 
@@ -320,6 +303,14 @@ class main_node(Node):
             10
         )
 
+        self.BNO_subscriber = self.create_subscription(
+            Bno,
+            "/BNO_to_main",
+            self.BNO_callback,
+            10
+        )
+
+
         self.Autonomous_subscriber = self.create_subscription(
             Vector2,
             "/Autonomous_to_main",
@@ -343,19 +334,19 @@ class main_node(Node):
 
     
     def yaw_pid_dynamic_tuning(self):
-        self.main.control_yaw.kp = yawPid_para[0] * self.main.ControlButton
-        self.main.control_yaw.ki = yawPid_para[1] * self.main.ControlButton
-        self.main.control_yaw.kd = yawPid_para[2] * self.main.ControlButton
+        self.main.control_yaw.kp = self.yawPid_para[0] * self.main.ControlButton
+        self.main.control_yaw.ki = self.yawPid_para[1] * self.main.ControlButton
+        self.main.control_yaw.kd = self.yawPid_para[2] * self.main.ControlButton
 
     def pitch_pid_dynamic_tuning(self):
-        self.main.control_pitch.kp = pitchPid_para[0] * self.main.ControlButton
-        self.main.control_pitch.ki = pitchPid_para[1] * self.main.ControlButton
-        self.main.control_pitch.kd = pitchPid_para[2] * self.main.ControlButton
+        self.main.control_pitch.kp = self.pitchPid_para[0] * self.main.ControlButton
+        self.main.control_pitch.ki = self.pitchPid_para[1] * self.main.ControlButton
+        self.main.control_pitch.kd = self.pitchPid_para[2] * self.main.ControlButton
 
     def roll_pid_dynamic_tuning(self):
-        self.main.control_roll.kp = rollPid_para[0] * self.main.ControlButton
-        self.main.control_roll.ki = rollPid_para[1] * self.main.ControlButton
-        self.main.control_roll.kd = rollPid_para[2] * self.main.ControlButton
+        self.main.control_roll.kp = self.rollPid_para[0] * self.main.ControlButton
+        self.main.control_roll.ki = self.rollPid_para[1] * self.main.ControlButton
+        self.main.control_roll.kd = self.rollPid_para[2] * self.main.ControlButton
 
     def Joystick_callback(self, msg : JoyRead):
         self.main.joy_buttons = msg.buttons
@@ -368,6 +359,28 @@ class main_node(Node):
                         
         self.main.DCV_Signals.emit(self.main.joy_buttons)
         self.main.maxSpeedSignal.emit(str(self.main.joy_max_speed))
+
+    def BNO_callback(self, msg : Bno):
+        self.q_current [0] = msg.w
+        self.q_current [1] = msg.x
+        self.q_current [2] = msg.y
+        self.q_current [3] = msg.z
+        
+        # check 
+        # if not self.main.imu_setpoint_flag:
+        #     self.main.control_yaw.pid_intialzie(self.main.bno_msg.yaw)
+        #     self.main.control_pitch.pid_intialzie(self.main.bno_msg.pitch)
+        #     self.main.imu_setpoint_flag = True
+        #     self.get_logger().info(f"Setpoint pitch = {self.main.bno_msg.pitch}")
+        # else:
+        #     self.yaw_pid_dynamic_tuning()
+        #     self.pitch_pid_dynamic_tuning()
+        #     self.roll_pid_dynamic_tuning()
+        #     # self.main.initial_pitch_angle = self.main.bno_msg.pitch
+        #     # self.get_logger().info(f"Setpoint yaw = {self.main.bno_msg.yaw}")
+        #     # self.get_logger().info(f"Setpoint pitch = {self.main.bno_msg.pitch}")
+
+
 
     def Autonomous_callback(self, msg : Vector2):
         self.main.Autonomous_axis = msg
@@ -410,7 +423,7 @@ class main_node(Node):
                 self.main.raspberry_msg_buffer[i] = self.main.raspberry_msg.control_data[i]
 
     def publish_to_3dmodel(self):
-        self.publisher_to_3dmodel.publish(self.main.bno_msg)
+        self.publisher_to_3dmodel.publish(self.q_current)   # latest imu readings
 
     def publish_to_float(self, msg):
         self.main.FloatData = msg
