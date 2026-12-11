@@ -177,7 +177,7 @@ class Main(QThread):
             #######################################################
            
 
-            if self.joy_axis[2] or self.joy_axis[1] !=0 :
+            if self.joy_axis[2] !=0 or self.joy_axis[1] !=0 :
                 self.q_setpoint = self.q_current
             else:
                 self.error_yaw ,self.error_pitch,self.error_roll = get_rv(self.q_current, 
@@ -185,9 +185,9 @@ class Main(QThread):
                             
             # edit , make obj from pid class in the setup
              
-            self.yaw_PID = self.yaw__control.PID.compute(self.error_yaw, max_out=100) 
-            self.pitch_PID = self.pitch_control.PID.compute(self.error_pitch, max_out=100)  
-            self.roll_PID = self.roll_control.PID.compute(self.error_roll, max_out=100) 
+            self.yaw_PID = self.yaw_control.compute(self.error_yaw, max_out=100) 
+            self.pitch_PID = self.pitch_control.compute(self.error_pitch, max_out=100)  
+            self.roll_PID = self.roll_control.compute(self.error_roll, max_out=100) 
                   
             self.q_setpoint = self.q_current
 
